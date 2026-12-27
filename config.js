@@ -10,8 +10,8 @@ window.CONFIG = {
   music: { value: 0.5, min: 0, max: 1, step: 0.05 }, // music level, under volume
 
   // The cinematic look
-  look_exposure: { value: 1, min: 0.3, max: 2.5, step: 0.05 }, // brightness of the whole picture
-  look_bloom: { value: 0.5, min: 0, max: 2, step: 0.05 }, // glow round signs, windows and lanterns
+  look_exposure: { value: 0.95, min: 0.3, max: 2.5, step: 0.05 }, // brightness of the whole picture
+  look_bloom: { value: 0.32, min: 0, max: 2, step: 0.05 }, // glow round signs, windows and lanterns
   look_mirror: { value: 1, min: 0, max: 1.5, step: 0.05 }, // how much the wet road mirrors
   look_beams: { value: 1, min: 0, max: 3, step: 0.1 }, // strength of the lamp beams in the air
   look_grade: { value: 1, min: 0, max: 1.5, step: 0.05 }, // film colour, vignette and lens fringe

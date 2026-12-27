@@ -11,7 +11,7 @@ window.makeStreet = function (canvas) {
   const pick = a => a[Math.floor(rnd(0, a.length))];
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#150c2c'); scene.fog = new THREE.FogExp2('#3a1a48', 0.024);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#150c2c'); scene.fog = new THREE.FogExp2('#1d0f33', 0.026);
   const U = { time: { value: 0 }, flare: { value: 0 } };
 
   // ---- Textures: colour, bumps, roughness and metal, all made here from tiling noise --------------------
@@ -51,8 +51,10 @@ window.makeStreet = function (canvas) {
     steel: pbr(3.4, i => { const r = step(0.56, 0.72, big[i] * 0.72 + fine[i] * 0.28), s = scr[i]; return [mid[i] * 0.35 - s * 0.4 + r * 0.3 * grit[i], mixc(mixc([176, 188, 206], [238, 244, 252], s), mixc([104, 44, 22], [184, 92, 42], fine[i]), r), 0.27 + fine[i] * 0.14 + r * 0.5 - s * 0.08, 1 - r * 0.85]; }),
     hair: pbr(4, (i, x) => { const s = 0.5 + 0.5 * Math.sin(x * 0.9 + mid[i] * 9); return [s, grey(150 + s * 100), 0.34 + s * 0.2, 0]; }),
   };
+  const FN = {}; function finer(tex, k) { return FN[tex + k] || (FN[tex + k] = Object.fromEntries(Object.entries(TX[tex]).map(([n, t]) => { const c = t.clone(); c.repeat.set(k, k); c.needsUpdate = true; return [n, c]; }))); }
+  const FINE = { skin: [1, 0.35], cloth: [3, 0.3], hair: [1.5, 0.35], leather: [1.5, 0.5], steel: [1, 0.55] };
   function mat(tex, color, o = {}) {
-    const t = TX[tex], m = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, metalnessMap: t.roughnessMap, color, roughness: 1, metalness: 1, ...o }); return m;
+    const t = o.fine ? finer(tex, o.fine) : TX[tex], ns = o.bump; o = { ...o }; delete o.fine; delete o.bump; if (ns) o.normalScale = new THREE.Vector2(ns, ns); const m = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, metalnessMap: t.roughnessMap, color, roughness: 1, metalness: 1, ...o }); return m;
   }
   function vary(m, k) { // every copy reads its own patch of the texture
     m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
@@ -94,7 +96,7 @@ window.makeStreet = function (canvas) {
   function sign(x, y, z, w, h, ry, k = 2.4) { const n = Math.floor(rnd(0, 6)), c = pick(NEON), s = Math.sin(ry), q = Math.cos(ry); put('dark', BOX, M.dark, x - s * 0.07, y, z - q * 0.07, w + 0.12, h + 0.12, 0.12, '#141226', 1, 0, ry); put('sign' + n, PLANE, signMat[n], x, y, z, w, h, 1, c, k, 0, ry); }
   function windowAt(x, y, z, w, h, ry, on, c) { // frame, panes, sill
     const s = Math.sin(ry), q = Math.cos(ry), at = (u, v, d, a, b, e, col) => put('frame', BOX, M.dark, x + u * q + d * s, y + v, z - u * s + d * q, a, b, e, col, 1, 0, ry);
-    glow(x, y, z, w, h, on ? c : '#232a55', on ? rnd(0.9, 1.9) : 0.35, ry); at(0, h / 2, 0.05, w + 0.14, 0.08, 0.14, '#2a2540'); at(0, -h / 2, 0.08, w + 0.24, 0.09, 0.24, '#4a4260'); for (const u of [-w / 2, 0, w / 2]) at(u, 0, 0.04, 0.06, h, 0.1, '#2a2540'); at(0, h * 0.1, 0.04, w, 0.05, 0.08, '#2a2540');
+    glow(x, y, z, w, h, on ? c : '#232a55', on ? rnd(0.7, 1.3) : 0.22, ry); at(0, h / 2, 0.05, w + 0.14, 0.08, 0.14, '#2a2540'); at(0, -h / 2, 0.08, w + 0.24, 0.09, 0.24, '#4a4260'); for (const u of [-w / 2, 0, w / 2]) at(u, 0, 0.04, 0.06, h, 0.1, '#2a2540'); at(0, h * 0.1, 0.04, w, 0.05, 0.08, '#2a2540');
     if (on && rnd() < 0.5) at(rnd(-w * 0.3, w * 0.3), -h * 0.22, 0.015, w * 0.24, h * 0.5, 0.01, '#31182c');
   }
 
@@ -106,7 +108,7 @@ window.makeStreet = function (canvas) {
   slab(-8.6, 4.6, FZ - 0.3, 9.6, 9.2, 0.3, '#3a3050'); slab(8.6, 4.6, FZ - 0.3, 9.6, 9.2, 0.3, '#3a3050');
   brickWall(-12.6, -AW, 0, 8.4, FZ); brickWall(AW, 12.6, 0, 8.4, FZ);
   [-8.9, -7.2, -5.4].forEach((x, i) => windowAt(x, 5.4, FZ + 0.02, 1, 1.4, 0, i !== 1, '#ffb45a')); [5.3, 7.2, 9.1].forEach((x, i) => windowAt(x, 5.4, FZ + 0.02, 1, 1.4, 0, i === 1, '#7ff0e0'));
-  glow(-8.4, 2.55, FZ + 0.03, 7.7, 1.7, '#ff9a40', 1.15); for (let i = 0; i < 3; i++) plank(-8.4, 2 + i * 0.5, FZ + 0.14, 7.7, 0.05, 0.26, '#6a3a24');
+  glow(-8.4, 2.55, FZ + 0.03, 7.7, 1.7, '#ff8a30', 0.62); for (let i = 0; i < 3; i++) plank(-8.4, 2 + i * 0.5, FZ + 0.14, 7.7, 0.05, 0.26, '#6a3a24');
   for (let j = 0; j < 3; j++) for (let i = 0; i < 40; i++) { const h = rnd(0.16, 0.36); if (rnd() < 0.86) put('bottle', CYL, M.dark, -12.1 + i * 0.19, 2.03 + j * 0.5 + h / 2, FZ + 0.15, 0.11, h, 0.11, pick(['#1f7a70', '#8c2c3c', '#e6d4b0', '#3c3780', '#b86a24', '#274f8c'])); }
   plank(-8.4, 1.42, FZ + 0.62, 7.9, 0.14, 0.95, '#9a5234'); for (let x = -12.3; x < -4.6; x += 0.3) plank(x, 0.68, FZ + 0.72, 0.27, 1.36, 0.1, pick(['#6a3424', '#75402a', '#5c2c22']));
   for (let i = 0; i < 9; i++) { const x = -11.8 + i * 0.86; put('bowl', lathe([[0, 0], [0.12, 0], [0.24, 0.17], [0.22, 0.17], [0, 0.09]]), M.dark, x, 1.5, FZ + 0.8, 1, 1, 1, pick(['#e9dcc4', '#b03a34', '#2f6f86'])); pipe(x + 0.3, 0.42, FZ + 1.5, 0.07, 0.8); put('stool', CYL, M.cloth, x + 0.3, 0.86, FZ + 1.5, 0.44, 0.12, 0.44, '#b8323a'); }
@@ -114,7 +116,7 @@ window.makeStreet = function (canvas) {
   for (let i = 0; i < 9; i++) put('awning', BOX, M.cloth, -11.95 + i * 0.86, 2.85, FZ + 0.72, 0.76, 0.58, 0.02, '#a32631', 1, 0, 0, rnd(-0.02, 0.02));
   // right corner: the shuttered arcade, its neon cat and the drinks machine
   for (let i = 0; i < 26; i++) iron(8.9, 0.09 + i * 0.128, FZ + 0.1 + (i % 2) * 0.02, 5.3, 0.115, 0.08, '#7d84b4'); iron(8.9, 3.48, FZ + 0.2, 5.6, 0.42, 0.5, '#5a5578'); for (const x of [6.18, 11.6]) iron(x, 1.7, FZ + 0.16, 0.14, 3.4, 0.2, '#5a5578');
-  shade(5.35, 1.3, FZ + 0.5, 1.14, 2.6, 0.9, '#0f8f86'); glow(5.2, 1.66, FZ + 0.96, 0.74, 1.4, '#d4fff4', 1.5); for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) put('can', CYL, M.dark, 4.92 + i * 0.14, 1.18 + j * 0.33, FZ + 1.02, 0.1, 0.22, 0.1, pick(['#e23a34', '#f2b824', '#2c58d0', '#27a868'])); glow(5.74, 1.7, FZ + 0.96, 0.16, 0.5, '#ff5a48', 2.4); shade(5.2, 0.5, FZ + 0.96, 0.74, 0.3, 0.04, '#06282c');
+  shade(5.35, 1.3, FZ + 0.5, 1.14, 2.6, 0.9, '#0f8f86'); glow(5.2, 1.66, FZ + 0.96, 0.74, 1.4, '#b8f4ea', 0.95); for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) put('can', CYL, M.dark, 4.92 + i * 0.14, 1.18 + j * 0.33, FZ + 1.02, 0.1, 0.22, 0.1, pick(['#e23a34', '#f2b824', '#2c58d0', '#27a868'])); glow(5.74, 1.7, FZ + 0.96, 0.16, 0.5, '#ff5a48', 2.4); shade(5.2, 0.5, FZ + 0.96, 0.74, 0.3, 0.04, '#06282c');
   const tube = (pts, r, c, k, closed) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), closed, 'catmullrom', 0.5), pts.length * 8, r, 6, closed), lit({ color: hdr(c, k) })); scene.add(m); return m; };
   const CZ = FZ + 0.34, cx = 8.35, cy = 1.95, cat = [[-0.95, -0.55], [-0.98, 0.2], [-0.82, 0.98], [-0.36, 0.55], [0.36, 0.55], [0.82, 0.98], [0.98, 0.2], [0.95, -0.55], [0.5, -0.92], [-0.5, -0.92]]; tube(cat.map(p => [cx + p[0], cy + p[1], CZ]), 0.035, '#ff3f8e', 4.5, true);
   for (const s of [-1, 1]) { tube([[cx + s * 0.55, cy + 0.02, CZ], [cx + s * 0.4, cy + 0.16, CZ], [cx + s * 0.24, cy + 0.02, CZ]], 0.028, '#7ff4ff', 4); for (const d of [0.08, -0.12]) tube([[cx + s * 0.5, cy - 0.38 + d * 0.4, CZ], [cx + s * 0.9, cy - 0.34 + d, CZ], [cx + s * 1.3, cy - 0.32 + d * 1.6, CZ]], 0.016, '#ff9cc8', 3); } tube([[cx - 0.2, cy - 0.34, CZ], [cx - 0.1, cy - 0.46, CZ], [cx, cy - 0.34, CZ], [cx + 0.1, cy - 0.46, CZ], [cx + 0.2, cy - 0.34, CZ]], 0.022, '#ff9cc8', 3.5);
@@ -159,10 +161,10 @@ window.makeStreet = function (canvas) {
 
   // ---- Lights. The lanterns' own light rises with alley.flare: the hook ----------------------------------------------
   const add = (l, x, y, z) => { l.position.set(x, y, z); scene.add(l); return l; };
-  add(new THREE.HemisphereLight('#7f8fe0', '#40204a', 0.75), 0, 5, 0);
+  add(new THREE.HemisphereLight('#6f80d8', '#2a1636', 0.42), 0, 5, 0);
   const key = add(new THREE.SpotLight('#ffe2bd', 520, 30, 0.62, 0.8, 2), -3.4, 9.5, 8.5); key.target.position.set(0, 1, 0); scene.add(key.target); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4; key.shadow.camera.near = 4; key.shadow.camera.far = 22;
   add(new THREE.DirectionalLight('#35d8ff', 2.4), -7, 4.5, -6); add(new THREE.DirectionalLight('#ff4a9a', 2.6), 7, 4.2, -6);
-  add(new THREE.PointLight('#ff9a48', 46, 12, 1.8), -7.4, 2.7, FZ + 2.3); add(new THREE.PointLight('#ff4a96', 34, 11, 1.8), 8.2, 2.2, FZ + 1.9); add(new THREE.PointLight('#ff8a4a', 60, 22, 1.7), 0, 4, -12);
+  add(new THREE.PointLight('#ff9a48', 26, 11, 1.8), -7.4, 2.7, FZ + 2.3); add(new THREE.PointLight('#ff4a96', 22, 10, 1.8), 8.2, 2.2, FZ + 1.9); add(new THREE.PointLight('#ff8a4a', 60, 22, 1.7), 0, 4, -12);
   const lampLight = add(new THREE.PointLight('#ff8a3c', 14, 16, 1.6), 0, 4.2, 0.6), flash = add(new THREE.PointLight('#ffffff', 0, 9, 1.8), 0, 1, 1.2), fire = add(new THREE.PointLight('#ff8a30', 0, 8, 1.7), 0, 1, 0.8);
   { const e = new THREE.Scene(), q = (c, k, x, y, z, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit({ color: hdr(c, k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); }; e.background = new THREE.Color('#191433'); q('#ff9a48', 7, -8, 2, -3, 6, 4); q('#ff3f8e', 7, 8, 2, -3, 5, 4); q('#35d8ff', 5, -7, 5, 4, 2, 7); q('#ffd9a8', 9, 2, 9, 4, 6, 3); q('#7a5cff', 3, 0, 3, -9, 10, 3); q('#ff6a40', 5, 0, 6, -4, 12, 1); q('#223', 1, 0, -6, 0, 20, 20); const g = new THREE.PMREMGenerator(renderer); scene.environment = g.fromScene(e, 0.03).texture; scene.environmentIntensity = 0.62; g.dispose(); }
 
@@ -176,7 +178,7 @@ window.makeStreet = function (canvas) {
   // ---- The mirror road: the street drawn again from under the ground, then read back through the wet ------------------
   const mirrorRT = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 0 });
   const RU = { tMirror: { value: mirrorRT.texture }, res: { value: new THREE.Vector2(1, 1) }, wet: { value: 1 }, time: U.time };
-  const roadM = mat('road', '#6c6f96', { metalness: 0 }); roadM.metalnessMap = null;
+  const roadM = mat('road', '#4c4f70', { metalness: 0, normalScale: new THREE.Vector2(0.45, 0.45) }); roadM.metalnessMap = null;
   roadM.onBeforeCompile = s => {
     Object.assign(s.uniforms, RU);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoad;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = (modelMatrix * vec4(position, 1.)).xyz;');
@@ -186,12 +188,12 @@ window.makeStreet = function (canvas) {
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
       vec2 rings(vec2 p, float k) { vec2 i = floor(p), f = fract(p) - .5; float r = h21(i + k), t = fract(time * (.7 + r * .5) + r * 7.), c = h21(i + floor(time * (.7 + r * .5) + r * 7.) * 3.1); vec2 o = (vec2(c, fract(c * 17.)) - .5) * .5, d = f - o; float l = length(d); return normalize(d + 1e-4) * sin((l - t * .42) * 60.) * smoothstep(.06, 0., abs(l - t * .42)) * (1. - t); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      float pn = vn(vRoad.xz * vec2(.42, .8) + 3.7) * .62 + vn(vRoad.xz * vec2(1.3, 2.3)) * .28 + vn(vRoad.xz * 5.) * .1; puddle = smoothstep(.47, .6, pn); ripple = rings(vRoad.xz * 1.5, 1.) + rings(vRoad.xz * 2.1 + 5.3, 9.); diffuseColor.rgb *= mix(.8, .34, puddle);`)
+      float pn = vn(vRoad.xz * vec2(.42, .8) + 3.7) * .62 + vn(vRoad.xz * vec2(1.3, 2.3)) * .28 + vn(vRoad.xz * 5.) * .1; puddle = smoothstep(.4, .54, pn); ripple = rings(vRoad.xz * 1.5, 1.) + rings(vRoad.xz * 2.1 + 5.3, 9.); diffuseColor.rgb *= mix(.8, .34, puddle);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * .62, .07, puddle);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vNormal), puddle * .94));')
-      .replace('#include <opaque_fragment>', `vec2 q = gl_FragCoord.xy / res; q.x = 1. - q.x; vec2 bumpy = (normal - normalize(vNormal)).xy; vec2 off = bumpy * vec2(.03, .05) * (1. - puddle * .7) + ripple * .008 * (.4 + puddle);
-      float lod = mix(2.6, .2, puddle); vec3 rc = vec3(0.); float ws = 0.; for (int i = 0; i < 5; i++) { float a = (float(i) - 2.) * mix(.02, .0016, puddle), w = 1. - abs(float(i) - 2.) * .28; rc += textureLod(tMirror, q + off + vec2(0., a), lod).rgb * w; ws += w; } rc /= ws;
-      float fr = pow(1. - clamp(dot(normalize(vViewPosition), normalize(vNormal)), 0., 1.), 2.2); float amt = clamp(mix(.34, .86, puddle) * mix(.72, 1., fr) * wet, 0., 1.); outgoingLight = outgoingLight * (1. - amt * .55) + min(rc, vec3(6.)) * amt;
+      .replace('#include <opaque_fragment>', `vec2 q = gl_FragCoord.xy / res; q.x = 1. - q.x; vec2 bumpy = (normal - normalize(vNormal)).xy; vec2 off = bumpy * vec2(.018, .03) * (1. - puddle * .85) + ripple * .008 * (.4 + puddle);
+      float lod = mix(2.4, 0., puddle); vec3 rc = vec3(0.); float ws = 0.; for (int i = 0; i < 5; i++) { float a = (float(i) - 2.) * mix(.02, .0016, puddle), w = 1. - abs(float(i) - 2.) * .28; rc += min(textureLod(tMirror, q + off + vec2(0., a), lod).rgb, vec3(12.)) * w; ws += w; } rc /= ws;
+      float fr = pow(1. - clamp(dot(normalize(vViewPosition), normalize(vNormal)), 0., 1.), 2.2); float amt = clamp(mix(.42, .95, puddle) * mix(.72, 1., fr) * wet, 0., 1.); outgoingLight = outgoingLight * (1. - amt * .55) + min(rc, vec3(6.)) * amt;
       #include <opaque_fragment>`);
   };
   const road = new THREE.Mesh(new THREE.PlaneGeometry(40, 74).rotateX(-PI / 2), roadM); { const u = road.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 20, u.getY(i) * 37); } road.position.set(0, 0, -31); road.receiveShadow = true; scene.add(road);
@@ -203,13 +205,13 @@ window.makeStreet = function (canvas) {
     const a = V3(...from), b = V3(...to), L = a.distanceTo(b), g = new THREE.CylinderGeometry(r, 0.12, L, 40, 1, true).translate(0, L / 2, 0);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { time: U.time, flare: U.flare, all: beamU, col: { value: new THREE.Color(color) }, k: { value: k }, warm: { value: warm }, L: { value: L } },
       vertexShader: 'varying vec3 vW, vN, vV; varying float vL; uniform float L; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vL = position.y / L; vec4 v = viewMatrix * w; vV = -v.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * v; }',
-      fragmentShader: `${MIST} varying vec3 vW, vN, vV; varying float vL; uniform float time, flare, k, warm, all; uniform vec3 col; void main() { float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.4), f = pow(1. - vL, 1.25) * smoothstep(0., .03, vL), m = n3(vW * 1.1 + vec3(time * .22, -time * .1, 0.)) * .6 + n3(vW * 3.1 + vec3(-time * .3, time * .12, 2.)) * .4; gl_FragColor = vec4(col * e * f * (.35 + m * 1.1) * k * all * (1. + flare * warm), 1.); }` }));
+      fragmentShader: `${MIST} varying vec3 vW, vN, vV; varying float vL; uniform float time, flare, k, warm, all; uniform vec3 col; void main() { float e = pow(clamp(abs(dot(normalize(vN + 1e-5), normalize(vV))), 0., 1.), 2.4), f = pow(clamp(1. - vL, 0., 1.), 1.25) * smoothstep(0., .03, vL), m = n3(vW * 1.1 + vec3(time * .22, -time * .1, 0.)) * .6 + n3(vW * 3.1 + vec3(-time * .3, time * .12, 2.)) * .4; gl_FragColor = vec4(col * e * f * (.35 + m * 1.1) * k * all * (1. + flare * warm), 1.); }` }));
     m.position.copy(a); m.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize()); m.renderOrder = 5; scene.add(m); beams.push(m);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), lit({ color: hdr(color, 5) })); h.position.copy(a); scene.add(h); return m;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), lit({ color: hdr(color, 2.6) })); h.position.copy(a); scene.add(h); return m;
   }
-  beam([-6.1, 7.3, -2.6], [1.7, -0.2, -0.7], 2.1, '#ffd2a0', 0.5, 0.7); beam([6.1, 7.3, -2.8], [-1.6, -0.2, -0.9], 2.1, '#86c8ff', 0.42, 0.2);
-  for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, z = -8 - i * 5; beam([s * 3.1, 5.6, z], [s * 0.7, 0, z + 1], 1.5, i % 3 === 1 ? '#7fe0ff' : '#ffb066', 0.5, 0.5); }
-  const fogM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: U.time, flare: U.flare }, vertexShader: 'varying vec3 vW; varying vec2 vU; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vU = uv; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${MIST} varying vec3 vW; varying vec2 vU; uniform float time, flare; void main() { float m = n3(vec3(vW.x * .5 - time * .16, vW.y * 1.1, vW.z + time * .05)) * .65 + n3(vec3(vW.x * 1.5 - time * .3, vW.y * 2.4, vW.z)) * .35, a = smoothstep(.36, .85, m) * smoothstep(0., .1, vU.y) * pow(1. - vU.y, 1.8); gl_FragColor = vec4(mix(vec3(.34, .17, .42), vec3(1., .45, .2), min(flare, 1.) * .6) * a * .42, 1.); }` });
+  beam([-6.1, 7.3, -2.6], [1.7, -0.2, -0.7], 2.1, '#ffd2a0', 0.2, 0.9); beam([6.1, 7.3, -2.8], [-1.6, -0.2, -0.9], 2.1, '#86c8ff', 0.17, 0.2);
+  for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, z = -8 - i * 5; beam([s * 3.1, 5.6, z], [s * 0.7, 0, z + 1], 1.5, i % 3 === 1 ? '#7fe0ff' : '#ffb066', 0.2, 0.6); }
+  const fogM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: U.time, flare: U.flare }, vertexShader: 'varying vec3 vW; varying vec2 vU; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vU = uv; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${MIST} varying vec3 vW; varying vec2 vU; uniform float time, flare; void main() { float m = n3(vec3(vW.x * .5 - time * .16, vW.y * 1.1, vW.z + time * .05)) * .65 + n3(vec3(vW.x * 1.5 - time * .3, vW.y * 2.4, vW.z)) * .35, a = smoothstep(.36, .85, m) * smoothstep(0., .1, vU.y) * pow(clamp(1. - vU.y, 0., 1.), 1.8); gl_FragColor = vec4(mix(vec3(.34, .17, .42), vec3(1., .45, .2), min(flare, 1.) * .6) * a * .13, 1.); }` });
   const fog = new THREE.InstancedMesh(PLANE, fogM, 7); for (let i = 0; i < 7; i++) { O.position.set(0, 0.9, [-0.9, -2.4, -3.6, -7, -12, -18, -28][i]); O.rotation.set(0, 0, 0); O.scale.set(30, 1.9, 1); O.updateMatrix(); fog.setMatrixAt(i, O.matrix); } fog.frustumCulled = false; fog.renderOrder = 4; scene.add(fog);
 
   // ---- Rain: two thousand streaks moved by the graphics card --------------------------------------------------------------
@@ -235,23 +237,23 @@ window.makeStreet = function (canvas) {
   const GEO = {};
   const geo = (k, f) => GEO[k] || (GEO[k] = f()), Zv = V3(0, 0, 1), bx = V3(), by = V3(), bz = V3(), BM = new THREE.Matrix4();
   function makeRig(id) {
-    const su = id === 'suzu', B = BODY_[id], D = DIM[id], mats = {}, root = new THREE.Group(), R = { id, root, limbs: {}, strips: [], mats }; scene.add(root);
-    for (const k in B) if (Array.isArray(B[k])) mats[k] = mat(B[k][0], B[k][1], { envMapIntensity: 1, ...(B[k][2] || {}) }); mats.white = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.2 }); mats.ink = new THREE.MeshStandardMaterial({ color: '#0d0a14', roughness: 0.25 }); mats.lip = new THREE.MeshStandardMaterial({ color: '#4a1420', roughness: 0.4 });
+    const su = id === 'suzu', B = BODY_[id], D = DIM[id], mats = {}, root = new THREE.Group(), stand = new THREE.Group(), R = { id, root, stand, limbs: {}, strips: [], mats, k: 1 }; stand.add(root); scene.add(stand);
+    for (const k in B) if (Array.isArray(B[k])) mats[k] = mat(B[k][0], B[k][1], { fine: FINE[B[k][0]][0], bump: FINE[B[k][0]][1], ...(B[k][2] || {}) }); mats.white = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.2 }); mats.ink = new THREE.MeshStandardMaterial({ color: '#0d0a14', roughness: 0.25 }); mats.lip = new THREE.MeshStandardMaterial({ color: '#4a1420', roughness: 0.4 });
     const part = (to, k, f, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(geo(id + k, f), mats[m]); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.castShadow = true; to.add(q); return q; }, group = to => { const g = new THREE.Group(); to.add(g); return g; };
     const limbs = (n, L, build) => { for (const s of ['l', 'r']) { const g = group(root); g.userData.L = L; build(g, s); R.limbs[s + n] = g; } };
     if (su) {
       limbs('ua', D.ua, g => { part(g, 'ua', () => limbGeo(43, [[0, 14], [0.5, 13], [1, 11.5]]), 'top'); part(g, 'cuff', () => ring(10.6, 2.6), 'accent', 0, 40, 0); part(g, 'fold', () => ring(12.6, 1.5), 'top', 0, 26, 0, 0.15); });
       limbs('fa', D.fa, g => { part(g, 'fa', () => limbGeo(43, [[0, 9.4], [0.35, 10], [1, 7]]), 'skin'); part(g, 'wr', () => limbGeo(17, [[0, 8.4], [1, 8.8]]), 'wrap', 0, 24, 0); for (let i = 0; i < 3; i++) part(g, 'wl', () => ring(8.8, 0.9), 'wrap', 0, 25 + i * 5, 0, 0.3, 0, 0.2); fist(g, 43, 1); });
       limbs('th', D.thigh, g => part(g, 'th', () => limbGeo(62, [[0, 19], [0.45, 18], [1, 14.5]]), 'pants'));
-      limbs('sh', D.shin, g => { part(g, 'shn', () => limbGeo(60, [[0, 14.6], [0.32, 15.6], [0.8, 11.5], [1, 10.5]]), 'pants'); part(g, 'ank', () => ring(10.4, 2.8), 'accent', 0, 53, 0); part(g, 'fo', () => ring(13, 1.4), 'pants', 0, 40, 0, 0.2); });
-      for (const s of ['l', 'r']) { const g = R.limbs[s + 'f'] = group(root); part(g, 'shoe', () => shoeGeo([[-11, -5], [-12, 3], [-9, 11], [7, 11], [14, 4], [26, 0], [28, -5]], 11), 'shoe'); part(g, 'sole', () => shoeGeo([[-13, -8], [-13, -5], [29, -5], [29, -8]], 13), 'white', 0, 0, 0); for (let i = 0; i < 3; i++) part(g, 'lace', () => new THREE.CapsuleGeometry(1, 8, 3, 6).rotateX(PI / 2), 'white', 10 + i * 3.4, 8 - i * 2.4, 0); }
+      limbs('sh', D.shin, g => { part(g, 'shn', () => limbGeo(60, [[0, 14.4], [0.32, 14.6], [0.8, 10.4], [1, 8.8]]), 'pants'); part(g, 'ank', () => ring(9, 2.4), 'accent', 0, 50, 0); part(g, 'fo', () => ring(13, 1.4), 'pants', 0, 40, 0, 0.2); });
+      for (const s of ['l', 'r']) { const g = R.limbs[s + 'f'] = group(root); part(g, 'shoe', () => shoeGeo([[-11, -5], [-12, 3], [-9, 11], [7, 11], [14, 5], [25, 1], [26, -4]], 12), 'shoe'); part(g, 'sole', () => shoeGeo([[-10, -7], [-10, -5], [25, -5], [25, -7]], 10), 'white', 0, 0, 0); for (let i = 0; i < 3; i++) part(g, 'lace', () => new THREE.CapsuleGeometry(1, 8, 3, 6).rotateX(PI / 2), 'white', 10 + i * 3.4, 8 - i * 2.4, 0); }
       const t = R.torso = group(root); part(t, 'pel', () => ell(19.5, 15, 17), 'pants', 0, -3); part(t, 'to', () => limbGeo(62, [[0, 17], [0.16, 19.5], [0.4, 18], [0.74, 22], [0.94, 17], [1, 11]], 0.86), 'top'); part(t, 'hem', () => ring(18.6, 3, 0.88), 'top', 0, 5); part(t, 'sash', () => limbGeo(8, [[0, 19], [1, 19]], 0.9).scale(1.02, 0.7, 1), 'accent', 0, -2); part(t, 'vee', () => ell(7, 21, 9), 'dark', 15.5, 43, 5, 0, 0, 0.12); part(t, 'zip', () => new THREE.CapsuleGeometry(0.9, 26, 3, 6), 'wrap', 18.5, 20, 6, 0, 0, 0.02);
       for (const q of [[-1, 46, 0.1], [1, 46, 0.1]]) part(t, 'strp', () => new THREE.CapsuleGeometry(1.5, 30, 3, 8).scale(1, 1, 0.6), 'accent', -4, q[1], q[0] * 17, 0, 0, 0.2); part(t, 'scf', () => ring(12.5, 6.4, 0.95), 'accent', 1, 64, 0, 0, 0, -0.14); part(t, 'scf2', () => ring(11.5, 5, 0.95), 'accent', 2, 70, 0, 0.1, 0, 0.1); part(t, 'knot', () => ell(6, 6, 6), 'accent', -13, 62, 3);
     } else {
-      limbs('ua', D.ua, g => { part(g, 'ua', () => limbGeo(55, [[0, 24], [0.25, 25], [0.6, 21], [1, 17]]), 'skin'); part(g, 'bi', () => ell(13, 18, 14), 'skin', -7, 32, 0); part(g, 'band', () => ring(20.4, 2.4), 'sash', 0, 42, 0); });
+      limbs('ua', D.ua, g => { part(g, 'ua', () => limbGeo(55, [[0, 22], [0.22, 23.5], [0.5, 18], [1, 15]]), 'skin'); part(g, 'bi', () => ell(11, 15, 13), 'skin', -8, 31, 0); part(g, 'band', () => ring(20.4, 2.4), 'sash', 0, 42, 0); });
       limbs('fa', D.fa, g => { part(g, 'fa', () => limbGeo(50, [[0, 18], [0.12, 20], [0.55, 22.5], [0.9, 25], [1, 23]]), 'steel', 0, 3); for (const [y, r] of [[8, 20.5], [27, 23], [48, 25.6]]) part(g, 'rg' + y, () => ring(r, 2.6), 'steel', 0, y, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; part(g, 'rv', () => ell(2.2, 2.2, 2.2), 'steel', Math.cos(a) * 24, 38, Math.sin(a) * 24); } fist(g, 57, 2.15); });
-      limbs('th', D.thigh, g => part(g, 'th', () => limbGeo(60, [[0, 28], [0.45, 27.5], [1, 22]]), 'pants'));
-      limbs('sh', D.shin, g => { part(g, 'shn', () => limbGeo(52, [[0, 22], [0.4, 23.5], [0.85, 19], [1, 16.5]]), 'pants'); part(g, 'fo', () => ring(20, 2.2), 'pants', 0, 40, 0, 0.16); part(g, 'fo2', () => ring(18, 2.4), 'pants', 0, 48, 0, -0.1); });
+      limbs('th', D.thigh, g => part(g, 'th', () => limbGeo(60, [[0, 27], [0.4, 25], [1, 18.5]]), 'pants'));
+      limbs('sh', D.shin, g => { part(g, 'shn', () => limbGeo(52, [[0, 18.5], [0.35, 21], [0.85, 16.5], [1, 15]]), 'pants'); part(g, 'fo', () => ring(20, 2.2), 'pants', 0, 40, 0, 0.16); part(g, 'fo2', () => ring(18, 2.4), 'pants', 0, 48, 0, -0.1); });
       for (const s of ['l', 'r']) { const g = R.limbs[s + 'f'] = group(root); part(g, 'boot', () => shoeGeo([[-15, -8], [-17, 2], [-15, 19], [12, 19], [16, 7], [31, 2], [34, -8]], 19), 'shoe'); part(g, 'sole', () => shoeGeo([[-18, -12], [-18, -8], [36, -8], [36, -12]], 22), 'ink'); part(g, 'cap', () => ell(9, 8, 14), 'steel', 27, -1); part(g, 'str', () => ring(15.4, 1.9, 0.95), 'ink', -1, 12); }
       const t = R.torso = group(root); part(t, 'pel', () => ell(29, 20, 24), 'pants', 0, -5); part(t, 'to', () => limbGeo(84, [[0, 28], [0.2, 27.5], [0.45, 32], [0.78, 41], [0.95, 33], [1, 24]], 0.78), 'skin');
       for (const s of [-1, 1]) { part(t, 'pec', () => ell(17, 14, 18), 'skin', 21, 63, s * 14, 0, 0, -0.15); part(t, 'lat', () => ell(17, 24, 11), 'skin', -8, 52, s * 23, s * 0.15); part(t, 'trap', () => ell(17, 11, 15), 'skin', -5, 86, s * 13, s * 0.3); for (let i = 0; i < 3; i++) part(t, 'ab', () => ell(6.5, 6.6, 7.6), 'skin', 25.5 + i * 1.2, 18 + i * 12.5, s * 7.4); }
@@ -260,7 +262,7 @@ window.makeStreet = function (canvas) {
     function fist(g, y, k) { const h = group(g); h.position.y = y; h.scale.setScalar(k); const m = su ? 'wrap' : 'steel'; part(h, 'palm', () => ell(9, 8.4, 8.4), m, 0, 2, 0); for (let i = 0; i < 4; i++) part(h, 'kn', () => new THREE.CapsuleGeometry(2.4, 6, 4, 8).rotateZ(PI / 2), su ? 'skin' : m, 0.4, 9, -5.6 + i * 3.7); part(h, 'thumb', () => new THREE.CapsuleGeometry(2.5, 6, 4, 8), su ? 'skin' : m, 6, 4, 6, 0.9, 0, 0.5); }
     R.limbs.neck = group(root); R.limbs.neck.userData.L = D.neck; part(R.limbs.neck, 'neck', () => limbGeo(D.neck, su ? [[0, 8], [1, 7.6]] : [[0, 18], [1, 15]]), 'skin');
     R.head = group(root); const h = group(R.head); h.rotation.y = -0.62; R.face = {};
-    const E = su ? { x: 17.4, y: 0, z: 7.4, w: 1 } : { x: 19.6, y: 1, z: 7.6, w: 0.94 };
+    const E = su ? { x: 17.4, y: 0, z: 7.4, w: 0.86 } : { x: 19.6, y: 1, z: 7.6, w: 0.72 };
     if (su) {
       part(h, 'sk', () => ell(20, 21, 18), 'skin'); part(h, 'jaw', () => ell(14, 12, 12.5), 'skin', 4.6, -11.5); part(h, 'nose', () => ell(3.4, 2.8, 2.3), 'skin', 20, -4.4); part(h, 'nb', () => ell(2, 5, 1.7), 'skin', 18.8, -0.6);
       part(h, 'hair', () => ell(23, 22.5, 21), 'hair', -7.5, 7.5); part(h, 'hb', () => ring(20.4, 2.5, 0.9), 'shoe', -0.6, 10.5, 0, 0, 0, 0.16); [-13, -8, -2.5, 4, 10, 14].forEach((z, i) => part(h, 'bang', () => new THREE.ConeGeometry(4.2, 15, 7).rotateX(PI).scale(0.6, 1, 1), 'hair', 16.8 - Math.abs(z) * 0.33, 11 - (i % 2) * 2, z, z * 0.03, 0, 0.2)); for (const s of [-1, 1]) { part(h, 'ear', () => ell(3.6, 5, 1.8), 'skin', -0.5, -2.5, s * 17.8); part(h, 'lock', () => new THREE.ConeGeometry(4, 24, 7).rotateX(PI).scale(0.8, 1, 0.6), 'hair', 5.5, -4, s * 16.4, 0, 0, 0.1); } part(h, 'tie', () => ring(5.4, 2.4), 'shoe', -26, 14, 0, 0, 0, 1.1);
@@ -269,22 +271,26 @@ window.makeStreet = function (canvas) {
       part(h, 'hair', () => ell(24, 22, 21.6), 'hair', -6.5, 10); part(h, 'kn0', () => ell(6.5, 7, 6.5), 'hair', -13, 31); part(h, 'knot', () => ell(10, 9, 9), 'hair', -16, 41); part(h, 'kt', () => ring(6.6, 1.9), 'belt', -13.5, 33, 0, 0, 0, 0.35);
       part(h, 'brd', () => ell(16.4, 14, 17), 'hair', 6.6, -17.5); part(h, 'brd2', () => ell(10, 13, 11), 'hair', 10, -27, 0, 0, 0, 0.2); for (const s of [-1, 1]) { part(h, 'burn', () => ell(5, 13, 3), 'hair', 3.6, -7, s * 17.6); part(h, 'ear', () => ell(4, 6, 2.2), 'skin', -2, -1, s * 19.8); part(h, 'mst', () => new THREE.CapsuleGeometry(2.3, 7, 4, 8).rotateX(PI / 2), 'hair', 21, -10, s * 4.6, s * 0.3); } part(h, 'scar', () => new THREE.CapsuleGeometry(0.8, 17, 3, 6), 'lip', 19.6, 6, 9, 0.35, 0, 0.1);
     }
-    R.face.eyes = [-1, 1].map(s => { const e = group(h); e.position.set(E.x, E.y, s * E.z); e.rotation.y = -s * 0.36; part(e, 'ew', () => ell(2.6, 4.1 * E.w, 4.8), 'white'); part(e, 'ei', () => ell(1.5, 3.3 * E.w, 2.5), 'ink', 1.7, -0.2, -s * 0.9); return e; });
+    R.face.eyes = [-1, 1].map(s => { const e = group(h); e.position.set(E.x, E.y, s * E.z); e.rotation.y = -s * 0.36; part(e, 'ew', () => ell(2.6, 4.1 * E.w, 4.8), 'white'); part(e, 'ei', () => ell(1.6, 3.5 * E.w, 3), 'ink', 1.6, -0.1, -s * 0.9); part(e, 'gl', () => ell(0.6, 0.9, 0.9), 'white', 3, 1.1, 0.2); part(e, 'lid', () => ell(3.4, 2.5, 5.6), 'skin', 0.3, 3.7 * E.w, 0, s * -0.16); return e; });
     R.face.brows = [-1, 1].map(s => { const b = part(h, 'brow', () => new THREE.CapsuleGeometry(su ? 1.3 : 2.3, su ? 7 : 8, 4, 8).rotateX(PI / 2), 'hair', E.x + 1.6, E.y + (su ? 6.4 : 7.4), s * E.z); b.userData.s = s; b.userData.y = b.position.y; return b; }); R.face.mouth = part(h, 'mouth', () => ell(2, 1.6, 4), 'lip', su ? 17.4 : 21.4, su ? -11.5 : -14.4); R.face.mouth.userData.y = R.face.mouth.position.y;
-    CHAINS[id].forEach(k => { const s = new Strip(k.n, mats[k.col], k.col === 'hair' ? 0.9 : 0.45); s.k = k; scene.add(s.mesh); R.strips.push(s); }); return R;
+    CHAINS[id].forEach(k => { const s = new Strip(k.n, mats[k.col], k.col === 'hair' ? 0.9 : 0.45); s.k = k; stand.add(s.mesh); R.strips.push(s); });
+    const live = new Set([...R.face.eyes.flatMap(e => e.children), ...R.face.brows, R.face.mouth]); let gi = 0;
+    for (const g of [...Object.values(R.limbs), R.torso, R.head]) { const by_ = new Map(); g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(); g.traverse(q => { if (q.isMesh && !live.has(q)) { if (!by_.has(q.material)) by_.set(q.material, []); by_.get(q.material).push(q); } }); gi++; let mi = 0;
+      for (const [m, l] of by_) { const merged = geo(`${id}#${gi}.${mi++}`, () => THREE.mergeGeometries(l.map(q => { const a = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); return a.applyMatrix4(inv.clone().multiply(q.matrixWorld)); }))); l.forEach(q => q.removeFromParent()); const q = new THREE.Mesh(merged, m); q.castShadow = true; g.add(q); } }
+    return R;
   }
   function seat(o, a, b) { // stand a part on a and point it at b
     by.set(b.x - a.x, b.y - a.y, b.z - a.z); const l = by.length() || 1; by.divideScalar(l); bx.crossVectors(by, Zv).normalize(); bz.crossVectors(bx, by); BM.makeBasis(bx, by, bz); o.quaternion.setFromRotationMatrix(BM); o.position.set(a.x, a.y, a.z); o.scale.set(1, l / o.userData.L, 1);
   }
   function poseRig(R, f) {
-    const id = R.id, B = BODY_[id], J = solve(id, f.pose), S = DIM[id].S * f.m / 100, P = (p, z) => ({ x: p.x, y: -p.y, z }), L = R.limbs; R.root.visible = true; R.root.position.set(X(f.x), Y(f.gy), 0); R.root.scale.set(S * f.face, S, S);
+    const id = R.id, B = BODY_[id], J = solve(id, f.pose), S = DIM[id].S * f.m / 100, P = (p, z) => ({ x: p.x, y: -p.y, z }), L = R.limbs; R.k = f.gy > GY ? CY / (CY - Y(f.gy)) : 1; R.root.visible = true; R.root.position.set(X(f.x), Y(f.gy), 0); R.root.scale.set(S * f.face, S, S);
     for (const [s, z] of [['l', -1], ['r', 1]]) { // the lead side is the far side, as in the drawings
       const a = P(J[s + 's'], z * B.sz), e = P(J[s + 'e'], z * B.sz * 1.2), h = P(J[s + 'h'], z * B.sz * 0.72); seat(L[s + 'ua'], a, e); seat(L[s + 'fa'], e, h); const p = P(J[s + 'p'], z * B.hz), k = P(J[s + 'k'], z * B.hz * 1.35), t = P(J[s + 'f'], z * B.hz * 1.3); seat(L[s + 'th'], p, k); seat(L[s + 'sh'], k, t); L[s + 'f'].position.set(t.x, t.y, t.z); L[s + 'f'].rotation.z = -J[s + 'fa'];
     }
     R.torso.position.set(J.hip.x, -J.hip.y, 0); R.torso.rotation.z = -J.lean; seat(L.neck, P(J.ch, 0), P(J.head, 0)); R.head.position.set(J.head.x, -J.head.y, 0); R.head.rotation.z = -J.headA;
     const hurt = f.expr === 'hit' || f.expr === 'ko', eff = f.expr === 'eff', win = f.expr === 'win'; R.face.eyes.forEach(e => e.scale.y = hurt ? 0.22 : win ? 0.72 : eff ? 0.8 : 1); R.face.brows.forEach(b => { b.rotation.x = b.userData.s * (hurt ? 0.42 : win ? 0.1 : -0.34 - eff * 0.14); b.position.y = b.userData.y + (win ? 2 : eff ? -1 : 0); }); const m = R.face.mouth; m.scale.set(1, hurt ? 3 : eff ? 2.4 : win ? 1.5 : 0.7, hurt ? 0.9 : win ? 1.35 : 1);
     const glowHit = f.flash > 0 ? 0.85 : 0; for (const k in R.mats) R.mats[k].emissive.setRGB(glowHit, glowHit * 0.82, glowHit * 0.6);
-    R.strips.forEach((s, i) => { const c = f.chains && f.chains[i]; s.mesh.visible = !!(c && c.length); if (!s.mesh.visible) return; s.set(c.map(q => ({ x: X(q.x), y: Math.max(0.03, Y(q.y)) })), s.k.w[0] * S * 0.56, s.k.w[1] * S * 0.5, i ? -0.06 : -0.02); });
+    R.strips.forEach((s, i) => { const c = f.chains && f.chains[i]; s.mesh.visible = !!(c && c.length); if (!s.mesh.visible) return; s.set(c.map(q => ({ x: X(q.x), y: Math.max(R.k < 1 ? -9 : 0.03, Y(q.y)) })), s.k.w[0] * S * 0.56, s.k.w[1] * S * 0.5, i ? -0.06 : -0.02); });
   }
   const pool = { suzu: [], tetsu: [] }, used = { suzu: 0, tetsu: 0 };
 
@@ -297,7 +303,7 @@ window.makeStreet = function (canvas) {
   const ball = new THREE.Group(), core = new THREE.Mesh(LAMP, lit({ map: paper.map, color: hdr('#ff9a4a', 2.6) })); core.scale.setScalar(0.62); ball.add(core); const flames = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(BALL, lit({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: hdr(i < 3 ? '#ffc860' : '#ff5a20', 0.95 - i * 0.07) })); ball.add(m); return m; }); ball.visible = false; scene.add(ball);
 
   // ---- Bloom, then the film look --------------------------------------------------------------------------------------------------
-  const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(1280, 720, { type: THREE.HalfFloatType, samples: 4 })), bloom = new THREE.UnrealBloomPass(new THREE.Vector2(640, 360), 0.5, 0.62, 0.92);
+  const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(1280, 720, { type: THREE.HalfFloatType, samples: 4 })), bloom = new THREE.UnrealBloomPass(new THREE.Vector2(640, 360), 0.5, 0.5, 1);
   const grade = new THREE.ShaderPass({ uniforms: { tDiffuse: { value: null }, time: U.time, exposure: { value: 1 }, look: { value: 1 }, grain: { value: 1 }, dim: { value: 0 }, shake: { value: new THREE.Vector2() }, zoom: { value: 1 }, flare: U.flare }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform sampler2D tDiffuse; uniform float time, exposure, look, grain, dim, zoom, flare; uniform vec2 shake; varying vec2 vUv;
     vec3 film(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
@@ -323,15 +329,15 @@ window.makeStreet = function (canvas) {
     end() {
       for (const id in pool) pool[id].forEach((r, i) => { if (i >= used[id]) { r.root.visible = false; r.strips.forEach(s => s.mesh.visible = false); } });
       const f = clamp(alley.flare * tune.lantern_flare, 0, 1.6); U.time.value = alley.t / 60; U.flare.value = f; beamU.value = tune.look_beams; RU.wet.value = tune.look_mirror; bloom.strength = tune.look_bloom * (1 + f * 0.5); grade.uniforms.exposure.value = tune.look_exposure; grade.uniforms.look.value = tune.look_grade; grade.uniforms.grain.value = tune.look_grain;
-      camX += (clamp(api.look, -1, 1) * 0.9 - camX) * 0.08; aim(camX); lampLight.intensity = 14 + f * 95; paper.color.setRGB(1 + f * 2.2, 1 + f * 1.9, 1 + f * 1.3); flash.intensity = flash.userData.k || 0; flash.userData.k = flash.intensity < 0.5 ? 0 : flash.intensity * 0.82;
+      camX += (clamp(api.look, -1, 1) * 0.9 - camX) * 0.08; aim(camX); for (const id in pool) for (const r of pool[id]) { r.stand.scale.setScalar(r.k); r.stand.position.set(camX * (1 - r.k), CY * (1 - r.k), CD * (1 - r.k)); } lampLight.intensity = 14 + f * 95; paper.color.setRGB(1 + f * 2.2, 1 + f * 1.9, 1 + f * 1.3); flash.intensity = flash.userData.k || 0; flash.userData.k = flash.intensity < 0.5 ? 0 : flash.intensity * 0.82;
       alley.lamps.forEach((l, i) => { const a = l.a, L = l.len / 100, s = l.k * 1.05; E3.set(0, 0, a); Q.setFromEuler(E3); POS.set(X(l.x) + Math.sin(a) * (L + 0.34), Y(l.y) - Math.cos(a) * (L + 0.34), LZ); SCL.setScalar(s); MX.compose(POS, Q, SCL); built.lamp.setMatrixAt(lampId[i], MX); built.caps.setMatrixAt(i, MX); }); built.lamp.instanceMatrix.needsUpdate = built.caps.instanceMatrix.needsUpdate = true;
       Q.identity(); for (const c of crowd) { const y = Math.abs(Math.sin(alley.t * 0.16 + c.p)) * 0.2 * alley.cheer + 0.012 * Math.sin(alley.t * 0.03 + c.p); SCL.setScalar(c.s); MX.compose(POS.set(c.x, y, c.z), Q, SCL); built.body.setMatrixAt(c.at, MX); MX.compose(POS.set(c.x, y + 1.36 * c.s, c.z), Q, SCL.set(0.32, 0.38, 0.34)); built.head.setMatrixAt(c.head, MX); if (c.cap >= 0) { MX.compose(POS.set(c.x, y + 1.6 * c.s, c.z), Q, SCL.setScalar(1.1)); built.brolly.setMatrixAt(c.cap, MX); } } built.body.instanceMatrix.needsUpdate = built.head.instanceMatrix.needsUpdate = built.brolly.instanceMatrix.needsUpdate = true;
       renderer.info.autoReset = false; renderer.info.reset(); road.visible = rain.visible = false; renderer.setRenderTarget(mirrorRT); renderer.clear(); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null); road.visible = rain.visible = true; renderer.shadowMap.autoUpdate = false; composer.render(); renderer.shadowMap.autoUpdate = true;
     },
     pace(ms) { if (ms > 200) return; ema += (ms - ema) * 0.05; if (wait-- > 0) return; const i = QS.indexOf(quality); if (ema > 21 && i < QS.length - 1) { quality = QS[i + 1]; size(); wait = 90; ema = 16; } }, // a slow computer gets a softer picture, never a slower fight
     portrait(id, expr) { // the face beside the health bar
-      const R = makeRig(id), f = posed(id, 640, GY, 1, 1, 'idle', expr), hidden = scene.children.filter(o => o.visible && !o.isLight && o !== R.root), J = solve(id, f.pose), S = DIM[id].S / 100; hidden.forEach(o => o.visible = false); poseRig(R, f); const bg = scene.background; scene.background = new THREE.Color(id === 'suzu' ? '#0e4a5c' : '#5c1a2a'); const w = 0.38, cam = new THREE.OrthographicCamera(-w, w, w, -w, 0.1, 30); cam.position.set(J.head.x * S + 0.02, -J.head.y * S - 0.04, 10);
-      renderer.setPixelRatio(1); renderer.setSize(208, 208, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setRenderTarget(null); renderer.render(scene, cam); const c = document.createElement('canvas'); c.width = c.height = 208; c.getContext('2d').drawImage(canvas, 0, 0); renderer.toneMapping = THREE.NoToneMapping; scene.background = bg; hidden.forEach(o => o.visible = true); scene.remove(R.root); R.strips.forEach(s => scene.remove(s.mesh)); size(); return c;
+      const R = pool[id][0] || (pool[id][0] = makeRig(id)), f = posed(id, 640, GY, 1, 1, 'idle', expr), hidden = scene.children.filter(o => o.visible && !o.isLight && o !== R.stand), J = solve(id, f.pose), S = DIM[id].S / 100; hidden.forEach(o => o.visible = false); poseRig(R, f); const bg = scene.background; scene.background = new THREE.Color(id === 'suzu' ? '#0e4a5c' : '#5c1a2a'); const w = 0.38, cam = new THREE.OrthographicCamera(-w, w, w, -w, 0.1, 30); cam.position.set(J.head.x * S + 0.02, -J.head.y * S - 0.04, 10);
+      renderer.setPixelRatio(1); renderer.setSize(208, 208, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setRenderTarget(null); renderer.render(scene, cam); const c = document.createElement('canvas'); c.width = c.height = 208; c.getContext('2d').drawImage(canvas, 0, 0); renderer.toneMapping = THREE.NoToneMapping; scene.background = bg; hidden.forEach(o => o.visible = true); size(); return c;
     },
   };
   return api;
