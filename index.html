@@ -138,6 +138,7 @@ function music() { // a taiko and bass loop, one sixteenth every seven steps
 }
 
 // ---- The moves -------------------------------------------------------------------------------
+const WALL = 128; // how near the edge of the stage a fighter can stand, so a cornered one stays in view
 const NAME = { suzu: 'SUZU', tetsu: 'TETSU' }, GRADE = ['easy', 'normal', 'hard'];
 const INFO = {
   suzu: { line: 'Night courier. Quick feet, light hands.', bars: [5, 2, 3], sp: 'LANTERN TOSS', say: ['Throws a burning lantern', 'across the stage.'] },
@@ -236,7 +237,7 @@ function move(f) {
       else { setSt(f, 'land', f.st === 'attack' ? 7 : 3); f.vx *= 0.3; sfx.land(); dust(f.x, 4); }
     }
   }
-  f.x = clamp(f.x, 78, 1202);
+  f.x = clamp(f.x, WALL, W - WALL);
 }
 function poseOf(f) {
   const P = POSE[f.id];
@@ -292,7 +293,7 @@ function land(o) { // a hit or a block
   if (d.hp <= 0) { setSt(d, 'ko'); d.expr = 'ko'; d.vy = 640; d.y = Math.max(1, d.y); d.vx = dir * 380; s.phase = 'ko'; s.pt = 0; s.stop = 24; s.quake = 22; s.winner = a; sfx.gong(); inkFx(o.x, sy, 2, dir, '#f2483f'); return; }
   if (m.kd || lift || d.combo >= tune.combo_max || (punish && big)) { setSt(d, 'fall'); d.vy = m.kd && !punish ? 330 : 540; d.y = Math.max(1, d.y); d.vx = dir * (punish ? 420 : 250); }
   else { setSt(d, 'hit', big ? tune.hitstun_heavy : tune.hitstun_light); d.vx = dir * (big ? tune.push_heavy : tune.push_light); }
-  if (!o.shot && a.y <= 0 && (d.x < 100 || d.x > 1180)) a.vx = -dir * (big ? tune.push_heavy : tune.push_light) * 0.9;
+  if (!o.shot && a.y <= 0 && (d.x < WALL + 22 || d.x > W - WALL - 22)) a.vx = -dir * (big ? tune.push_heavy : tune.push_light) * 0.9;
 }
 function endLesson(ok) { state.lesson.on = false; taught = true; state.b.ai.t = 24; state.b.ai.plan = 'wait'; if (ok) events.push({ k: 'lesson' }); }
 
@@ -355,7 +356,7 @@ function fight(live) {
   const s = state, a = s.a, b = s.b, none = blank();
   act(a, b, live ? s.inA : none); act(b, a, live ? s.inB : none); move(a); move(b);
   const gap = DIM[a.id].w + DIM[b.id].w, dx = b.x - a.x, flat = !['down', 'ko', 'fall'].includes(a.st) && !['down', 'ko', 'fall'].includes(b.st);
-  if (Math.abs(dx) < gap && Math.abs(a.y - b.y) < 150 && flat) { const k = (gap - Math.abs(dx)) / 2, d = Math.sign(dx) || 1; a.x = clamp(a.x - d * k, 78, 1202); b.x = clamp(b.x + d * k, 78, 1202); if (Math.abs(b.x - a.x) < gap - 1) { if (a.x <= 78 || a.x >= 1202) b.x = a.x + d * gap; else a.x = b.x - d * gap; } }
+  if (Math.abs(dx) < gap && Math.abs(a.y - b.y) < 150 && flat) { const k = (gap - Math.abs(dx)) / 2, d = Math.sign(dx) || 1; a.x = clamp(a.x - d * k, WALL, W - WALL); b.x = clamp(b.x + d * k, WALL, W - WALL); if (Math.abs(b.x - a.x) < gap - 1) { if (a.x <= WALL || a.x >= W - WALL) b.x = a.x + d * gap; else a.x = b.x - d * gap; } }
   dress(a); dress(b);
   for (const q of s.shots) { q.t++; q.px = q.x; q.x += q.dir * tune.suzu_special_speed * STEP; const d = q.by === a ? b : a, h = hurt(d); if (q.x < -60 || q.x > 1340) q.dead = true; if (!q.dead && live && !safe(d) && q.x + 30 > h.a && q.x - 30 < h.b && q.y + 24 > h.lo && q.y - 24 < h.hi) s.hits.push({ a: q.by, d, shot: q, dmg: tune.suzu_special_damage * (q.m ? tune.motion_bonus : 1), m: MV.suzu.s, x: q.x + q.dir * 20, y: q.y, dir: q.dir }); }
   if (live) { const h1 = strike(a, b), h2 = strike(b, a); if (h1) s.hits.push(h1); if (h2) s.hits.push(h2); }
