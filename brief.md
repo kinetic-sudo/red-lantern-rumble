@@ -3,6 +3,8 @@
 ## In your words
 - "builld a street fighter game thats runs locally"
 - "i just gave you referene a street fighter type game rest you decide"
+- "build the whole street out of thousand of copies ... add the bricks, the rust and the mark on the player ... turn the road into a mirror ... lights up every sign and window ... see the beam in the air ... color grading makes it like a movie"
+- "i want relative graphics/models to that but not like minecraft type model character"
 
 **Pitch:** Two street fighters settle it in a rain-soaked lantern alley, where blocking the big hit and punishing it wins the round. *(provisional)*
 
@@ -17,13 +19,13 @@
 **Intent:**
 
 ## Look and references
-- Look: bold hand-drawn comic style: thick ink outlines, chunky fighters and a neon night street in the rain. Dark blue background, warm red lanterns, fighters brightest. Every figure drawn, no emoji, no plain circles. *(provisional)*
-- Signature: heavy hits splash like brush ink, and lanterns swing with the impact. *(guessed)*
-- References: Street Fighter (the type of game: side view, health bars, rounds, special moves).
-- View: 2D · Camera: side view, one stage that fits the window. *(provisional)*
+- Look: realistic 3D fighters with real faces, muscle and cloth, a glowing edge, and big neon paint splashes on every hit, in a dark, rainy, lantern-lit alley with a mirror-wet road. Fighters brightest and large on screen.
+- Signature: hits throw neon paint (lime to cyan for a punish), and lanterns swing with the impact. *(guessed)*
+- References: Street Fighter (the type of game: side view, health bars, rounds, special moves); the screenshot in assets/, for picture quality and paint effects only.
+- View: 3D picture, 2D rules · Camera: side view, moves closer when the fighters do. `?look=comic` shows the earlier drawn look.
 
 ## First minute
-Pick a fighter and a difficulty, then "Round 1, Fight!" The rival walks in and throws a slow, obvious heavy, and a small prompt shows the block key. You block it, the lanterns flare, and your counter lands with a big ink splash. *(guessed)*
+Pick a fighter and a difficulty, then "Round 1, Fight!" The rival walks in and throws a slow, obvious heavy, and a small prompt shows the block key. You block it, the lanterns flare, and your counter lands with a big paint splash. *(guessed)*
 
 ## Challenge
 On Normal, the rival fights for real within 20 seconds and can beat a beginner. It blocks more and punishes careless heavies in later rounds. Losing a round costs only that round; losing two loses the match. Easy and Hard change its reactions and blocking. *(provisional)*

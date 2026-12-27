@@ -9,3 +9,22 @@
 #   date: 2026-01-31
 #   ships: true               # false for a file only the build uses
 #   placeholder: true         # until it is replaced; leave the line out otherwise
+- path: assets/fighters.js
+  origin: cc0
+  tool: "tools/build_fighters.py and tools/fighters_spec.py: bodies reshaped, clothes refitted and recoloured, beard, scarf, sash, wraps and gauntlets made by the script"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh, targets, rig and system asset pack (skins, hair, clothes, eyes)", url: "http://www.makehumancommunity.org"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: vendor/three.bundle.js
+  origin: licensed
+  tool: "bundled into one plain script with esbuild"
+  source: {vendor: "three.js authors", product: "three.js 0.188", url: "https://threejs.org"}
+  licence: {id: MIT}
+  date: 2026-12-27
+  ships: true
+- path: "assets/Screenshot 2026-12-27 at 12.18.48 PM.png"
+  origin: you
+  tool: "style reference only: a frame of someone else's game. The game never loads it. Leave it out of anything you share."
+  date: 2026-12-27
+  ships: false

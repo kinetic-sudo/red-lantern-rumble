@@ -19,6 +19,8 @@
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script src="vendor/three.bundle.js"></script>
+<script src="assets/fighters.js"></script>
+<script src="bodies.js"></script>
 <script src="street.js"></script>
 <script>
 'use strict';
@@ -173,7 +175,7 @@ function reset() {
   nextRound();
 }
 function nextRound() {
-  const s = state; s.round++; s.phase = 'intro'; s.pt = 0; s.time = tune.round_time * 60; s.stop = 0; s.quake = 0; s.shots = []; s.fx = []; s.seen = []; s.slow = 0;
+  const s = state; s.round++; s.phase = 'intro'; s.pt = 0; s.time = tune.round_time * 60; s.stop = 0; s.quake = 0; s.shots = []; s.fx = []; s.seen = []; s.slow = 0; if (G3) { G3.cut(); G3.clean(); }
   for (const [f, side] of [[s.a, -1], [s.b, 1]]) {
     f.x = f.px = side < 0 ? 400 : 880; f.y = f.py = f.vx = f.vy = 0; f.face = -side; f.max = F(f, 'health'); f.hp = f.shown = f.max; f.st = 'free'; f.stun = 0; f.combo = 0; f.inv = 0; f.buf = null; f.back = f.holdDown = f.crouch = f.guarding = false; f.trail = []; f.expr = 'n'; f.slow = 1; f.armour = 0; f.flash = 0; f.airUsed = false; f.gy = GY; f.walk = 0; f.walking = false;
     f.ai.t = 30; f.ai.plan = 'wait'; f.ai.guard = 0; f.pose = POSE[f.id].idle.slice();
@@ -328,8 +330,8 @@ function rival() {
 
 // ---- Ink, sparks and words ---------------------------------------------------------------------------
 function star(n, r0, r1) { let d = ''; for (let k = 0; k < n * 2; k++) { const a = k / n * PI, r = k % 2 ? frnd(r0 * 0.8, r0 * 1.15) : frnd(r1 * 0.62, r1 * 1.15); d += (k ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); } return P2(d + 'Z'); }
-function inkFx(x, y, z, dir, col) { const s = state; if (G3) G3.hit(x, y, col, z); s.fx.push({ k: 'ink', x, y, t: 0, n: 20, z, a: star(12, 42, 104), b: star(10, 26, 66), c: star(8, 12, 36), col }); for (let i = 0; i < 9 * z + 3; i++) s.fx.push({ k: 'drop', x, y, t: 0, n: 34, vx: dir * frnd(60, 560) * z ** 0.5 + frnd(-160, 160), vy: frnd(-560, 90), r: frnd(4, 11) * z ** 0.4, col: i % 3 ? INK : col }); }
-function guardFx(x, y, dir, big) { if (G3) G3.hit(x, y, '#58c8ff', big ? 0.9 : 0.5); state.fx.push({ k: 'guard', x, y, t: 0, n: big ? 18 : 12, dir, z: big ? 1.35 : 0.85 }); for (let i = 0; i < (big ? 9 : 4); i++) state.fx.push({ k: 'drop', x, y, t: 0, n: 18, vx: -dir * frnd(40, 380), vy: frnd(-360, 160), r: frnd(2, 5), col: '#bff4ff' }); }
+function inkFx(x, y, z, dir, col) { const s = state; if (G3) { G3.hit(x, y, col, z); G3.splash(x, y, dir, clamp(z, 0.5, 1.7), z >= 2 ? 'ko' : col === '#ffd23c' ? 'punish' : col === '#1fd0be' ? 'suzu' : 'tetsu'); return; } s.fx.push({ k: 'ink', x, y, t: 0, n: 20, z, a: star(12, 42, 104), b: star(10, 26, 66), c: star(8, 12, 36), col }); for (let i = 0; i < 9 * z + 3; i++) s.fx.push({ k: 'drop', x, y, t: 0, n: 34, vx: dir * frnd(60, 560) * z ** 0.5 + frnd(-160, 160), vy: frnd(-560, 90), r: frnd(4, 11) * z ** 0.4, col: i % 3 ? INK : col }); }
+function guardFx(x, y, dir, big) { if (G3) { G3.hit(x, y, '#58c8ff', big ? 0.9 : 0.5); G3.splash(x, y, -dir, big ? 0.62 : 0.4, 'guard'); return; } state.fx.push({ k: 'guard', x, y, t: 0, n: big ? 18 : 12, dir, z: big ? 1.35 : 0.85 }); for (let i = 0; i < (big ? 9 : 4); i++) state.fx.push({ k: 'drop', x, y, t: 0, n: 18, vx: -dir * frnd(40, 380), vy: frnd(-360, 160), r: frnd(2, 5), col: '#bff4ff' }); }
 function word(s, x, y, col, z = 1) { state.fx = state.fx.filter(q => q.k !== 'word' || Math.abs(q.x - x) > 260); state.fx.push({ k: 'word', s, x: clamp(x, 130, 1150), y, col, t: 0, n: 48, z }); }
 function dust(x, n) { for (let i = 0; i < n; i++) state.fx.push({ k: 'dust', x: x + frnd(-30, 30), y: GY + frnd(-4, 6), t: 0, n: 22, vx: frnd(-150, 150), vy: frnd(-90, -10), r: frnd(5, 13) }); }
 function stepFx() { for (const q of state.fx) { q.t++; if (q.vx !== undefined) { q.x += q.vx * STEP; q.y += q.vy * STEP; if (q.k === 'drop') { q.vy += 1500 * STEP; if (q.y > GY + 26) q.vx = q.vy = 0; } else q.vx *= 0.93; } } state.fx = state.fx.filter(q => q.t < q.n); }
@@ -479,8 +481,8 @@ function drawPlay(c, still) {
   for (const f of two) shadow(c, f.x, GY, DIM[f.id].w * 1.7 * (1 - Math.min(0.6, f.y / 500))); for (const f of two) { if (!G3) trailOf(c, f); paint(f); } two.forEach((f, i) => { [f.x, f.gy] = keep[i]; });
   for (const q of s.shots) if (G3) G3.shot(q.px + (q.x - q.px) * ALPHA, q.y, q.dir, q.t); else flyingLantern(c, q);
   if (G3) { G3.look = ((s.a.x + s.b.x) / 2 - 640) / 400; if (sh > 0.3) G3.shake(Math.sin(frameCount * 1.9) * sh, Math.cos(frameCount * 2.3) * sh * 0.7, 1.03); }
-  drawFx(c); if (!G3) alley.front(c); c.restore();
-  for (const q of s.fx) if (q.k === 'word') { const p = q.t / q.n, z = q.z * (q.t < 5 ? 0.5 + q.t * 0.14 : 1.05 - Math.min(0.05, q.t * 0.002)); c.save(); c.globalAlpha = p > 0.75 ? (1 - p) * 4 : 1; c.translate(q.x, q.y - q.t * 0.35); c.rotate(-0.07); c.scale(z, z); label(q.s, 0, 0, 58, q.col, { w: 14 }); c.restore(); }
+  if (G3) { G3.frame(s.a, s.b); const [zx, zy] = G3.toScreen(0, 0); c.translate(zx, zy); c.scale(G3.zoom, G3.zoom); } drawFx(c); if (!G3) alley.front(c); c.restore();
+  for (const q of s.fx) if (q.k === 'word') { const p = q.t / q.n, z = q.z * (q.t < 5 ? 0.5 + q.t * 0.14 : 1.05 - Math.min(0.05, q.t * 0.002)); c.save(); c.globalAlpha = p > 0.75 ? (1 - p) * 4 : 1; const [wx, wy] = G3 ? G3.toScreen(q.x, q.y) : [q.x, q.y]; c.translate(clamp(wx, 170, 1110), Math.max(state.lesson.on ? 262 : 176, wy) - q.t * 0.35); c.rotate(-0.07); c.scale(z, z); label(q.s, 0, 0, 58, q.col, { w: 14 }); c.restore(); }
   hud(c); if (!still) banners();
 }
 function hud(c) {
@@ -536,7 +538,8 @@ window.game = {
 
 const heads = {}; // the 3D portraits, by fighter and expression
 if (!CHEAP && params.get('look') !== 'comic') { // any trouble with 3D falls back to the comic look
-  try { G3 = makeStreet(document.getElementById('street')); fit(); for (const id of ['suzu', 'tetsu']) { heads[id] = {}; for (const e of ['n', 'eff', 'hit', 'win']) heads[id][e] = G3.portrait(id, e); heads[id].ko = heads[id].hit; } }
+  const faces3 = () => { for (const id of ['suzu', 'tetsu']) { heads[id] = {}; for (const e of ['n', 'eff', 'hit', 'win']) heads[id][e] = G3.portrait(id, e); heads[id].ko = heads[id].hit; } };
+  try { G3 = makeStreet(document.getElementById('street')); fit(); faces3(); G3.ready().then(faces3); }
   catch (e) { G3 = null; events.push({ k: '3d', e: String(e) }); console.warn('3D look is off:', e); }
 }
 if (!G3) document.getElementById('street').remove();
